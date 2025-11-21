@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Math Runner 5.0</title>
+    <style>
+      body {
+        margin: 0;
+        overflow: hidden;
+        font-family: "Poppins", sans-serif;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        color: #111;
+        background: linear-gradient(#a8e6ff, #fff);
+      }
+      #hud {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 8px 20px;
+        background: rgba(255, 255, 255, 0.5);
+        font-weight: 600;
+        font-size: 18px;
+        backdrop-filter: blur(6px);
+      }
+      #game {
+        flex: 1;
+        position: relative;
+        overflow: hidden;
+      }
+      .lane {
+        position: absolute;
+        bottom: 0;
+        width: 33.333%;
+        height: 100%;
+      }
+      .lane:nth-child(1) {
+        left: 0;
+      }
+      .lane:nth-child(2) {
+        left: 33.333%;
+      }
+      .lane:nth-child(3) {
+        left: 66.666%;
+      }
+      .player {
+        position: absolute;
+        bottom: 60px;
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        background: #ffce00;
+        left: calc(50% - 40px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        transition: left 0.25s, transform 0.2s;
+      }
+      .player.jump {
+        transform: translateY(-80px);
+      }
+      .answer {
+        position: absolute;
+        width: 120px;
+        height: 60px;
+        background: #fff;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        font-weight: 700;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+        animation: fall linear forwards;
+      }
+      @keyframes fall {
+        from {
+          transform: translateY(-80px);
+        }
+        to {
+          transform: translateY(520px);
+          opacity: 0;
+        }
+      }
+      .obstacle {
+        position: absolute;
+        width: 100px;
+        height: 40px;
+        background: #c62828;
+        border-radius: 8px;
+        bottom: 0;
+        animation: moveDown 4s linear forwards;
+      }
+      @keyframes moveDown {
+        0% {
+          top: -60px;
+        }
+        100% {
+          top: 100%;
+          opacity: 0;
+        }
+      }
+      #pauseOverlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-size: 42px;
+        font-weight: 900;
+        backdrop-filter: blur(4px);
+      }
+      #controls {
+        position: absolute;
+        top: 15px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.8);
+        padding: 10px 15px;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        font-weight: 700;
+      }
+      #shopBtn {
+        position: absolute;
+        top: 15px;
+        right: 20px;
+        background: #fff;
+        padding: 10px 15px;
+        border-radius: 12px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        font-weight: 700;
+      }
+      #shop {
+        position: absolute;
+        inset: 0;
+        background: rgba(255, 255, 255, 0.95);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 15px;
+        font-size: 20px;
+      }
+      .shop-item {
+        background: #eee;
+        padding: 10px 20px;
+        border-radius: 10px;
+        cursor: pointer;
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      }
+      .shop-item:hover {
+        background: #ddd;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="hud">
+      <div>🪙 <span id="coins">0</span></div>
+      <div>⭐ <span id="score">0</span></div>
+      <div id="time">⏱ 05:00</div>
+    </div>
+    <div id="game">
+      <div class="lane"></div>
+      <div class="lane"></div>
+      <div class="lane"></div>
+      <div id="player" class="player">🏃‍♂️</div>
+      <div id="pauseOverlay">Пауза</div>
+      <div id="controls">▶️ Начать</div>
+      <div id="shopBtn">🛒 Магазин</div>
+      <div id="shop">
+        <div><b>Магазин бафов</b></div>
+        <div class="shop-item" data-buff="slow">🐢 Замедление — 50</div>
+        <div class="shop-item" data-buff="shield">🛡️ Щит — 100</div>
+        <div class="shop-item" data-buff="double">💰 Х2 монеты — 150</div>
+        <div class="shop-item" id="closeShop">⬅️ Назад</div>
+      </div>
+    </div>
+
+    <script>
+      const player = document.getElementById("player"),
+        coinsEl = document.getElementById("coins"),
+        scoreEl = document.getElementById("score"),
+        timeEl = document.getElementById("time"),
+        controlBtn = document.getElementById("controls"),
+        overlay = document.getElementById("pauseOverlay"),
+        shop = document.getElementById("shop"),
+        shopBtn = document.getElementById("shopBtn");
+      let lane = 1,
+        coins = +localStorage.getItem("coins") || 0,
+        score = 0,
+        wrongStreak = 0,
+        start = 0,
+        duration = 5 * 60 * 1000,
+        running = false,
+        paused = false,
+        timerID = null;
+      let gameType = "*",
+        phase = "math",
+        phaseTimer = null,
+        activeAnswers = [],
+        buffs = { slow: false, shield: false, double: false };
+      function randInt(a, b) {
+        return Math.floor(a + Math.random() * (b - a + 1));
+      }
+      function updateHUD() {
+        coinsEl.textContent = coins;
+        scoreEl.textContent = score;
+        localStorage.setItem("coins", coins);
+      }
+      function setLane(n) {
+        lane = Math.max(0, Math.min(2, n));
+        player.style.left = `calc(${16.666 + 33.333 * lane}% - 40px)`;
+      }
+      window.addEventListener("keydown", (e) => {
+        if (!running || paused) return;
+        if (e.code === "KeyA") setLane(lane - 1);
+        if (e.code === "KeyD") setLane(lane + 1);
+        if (e.code === "KeyW") jump();
+      });
+      function jump() {
+        if (player.classList.contains("jump")) return;
+        player.classList.add("jump");
+        setTimeout(() => player.classList.remove("jump"), 600);
+      }
+      function genExample() {
+        let a,
+          b,
+          ans,
+          t = gameType;
+        if (t === "*") {
+          a = randInt(2, 10);
+          b = randInt(2, 10);
+          ans = a * b;
+        } else {
+          b = randInt(2, 10);
+          ans = randInt(2, 10);
+          a = b * ans;
+        }
+        const fake1 = Math.max(1, ans + randInt(-5, 5)),
+          fake2 = Math.max(1, ans + randInt(-5, 5));
+        const arr = [
+          ans,
+          fake1 === ans ? fake1 + 2 : fake1,
+          fake2 === ans ? fake2 + 3 : fake2,
+        ].sort(() => Math.random() - 0.5);
+        return {
+          text: `${a}${t === "*" ? "×" : ":"}${b}`,
+          answers: arr,
+          correct: ans,
+        };
+      }
+      function spawnExample() {
+        if (!running || paused) return;
+        clearAnswers();
+        const ex = genExample();
+        const q = document.createElement("div");
+        q.className = "question";
+        q.textContent = ex.text;
+        q.style.fontSize = "100px";
+        q.style.textAlign = "center";
+
+        game.appendChild(q);
+
+        let finished = 0;
+        const total = ex.answers.length;
+
+        ex.answers.forEach((ans, i) => {
+          const el = document.createElement("div");
+          el.className = "answer";
+          el.textContent = ans;
+          el.style.left = `calc(${16.666 + 33.333 * i}% - 60px)`;
+          el.style.animationDuration = buffs.slow ? "6s" : "3.5s";
+
+          el.addEventListener("animationend", () => {
+            if (i === lane) {
+              if (ans === ex.correct) {
+                coins += buffs.double ? 2 : 1;
+                score += 5;
+                wrongStreak = 0;
+              } else {
+                wrongStreak++;
+                score = Math.max(0, score - wrongStreak * 3);
+              }
+              updateHUD();
+            }
+
+            el.remove();
+            finished++;
+
+            if (finished === total) {
+              q.remove();
+              nextStep();
+            }
+          });
+
+          game.appendChild(el);
+          activeAnswers.push(el);
+        });
+        if (Math.random() < 0.3) spawnObstacle();
+      }
+      function spawnObstacle() {
+        const o = document.createElement("div");
+        o.className = "obstacle";
+        o.style.left = `calc(${16.666 + 33.333 * randInt(0, 2)}% - 50px)`;
+        o.style.animationDuration = buffs.slow ? "7s" : "4s";
+        game.appendChild(o);
+        const check = setInterval(() => {
+          if (!document.body.contains(o)) return clearInterval(check);
+          const r = o.getBoundingClientRect(),
+            p = player.getBoundingClientRect();
+          const hit = !(
+            r.right < p.left ||
+            r.left > p.right ||
+            r.bottom < p.top ||
+            r.top > p.bottom
+          );
+          if (hit && !player.classList.contains("jump")) {
+            if (buffs.shield) {
+              buffs.shield = false;
+              o.remove();
+            } else {
+              score = Math.max(0, score - 2);
+              updateHUD();
+            }
+          }
+        }, 100);
+        o.addEventListener("animationend", () => o.remove());
+      }
+      function clearAnswers() {
+        activeAnswers.forEach((a) => {
+          a.dispatchEvent(new Event("animationend"));
+          a.remove();
+        });
+        activeAnswers = [];
+      }
+      function nextStep() {
+        if (!running) return;
+        if (phase === "math") setTimeout(spawnExample, 300);
+      }
+      function startPhaseCycle() {
+        phaseTimer = setInterval(() => {
+          if (!running || paused) return;
+          if (phase === "math") {
+            phase = "obstacle";
+
+            activeAnswers.forEach((a) => {
+              a.style.animation = "none";
+              a.offsetHeight;
+              a.style.animation = "fall 0.1s linear forwards";
+            });
+            let t = 0,
+              interval = setInterval(() => {
+                if (paused || !running) return;
+
+                if (t > 10) {
+                  clearInterval(interval);
+                  phase = "math";
+                  spawnExample();
+                } else {
+                  spawnObstacle();
+                  t++;
+                }
+              }, 1000);
+          }
+        }, 15000);
+      }
+      function updateTime() {
+        if (!running) return;
+        const elapsed = Date.now() - start,
+          left = Math.max(0, duration - elapsed);
+        const m = Math.floor(left / 60000)
+          .toString()
+          .padStart(2, "0");
+        const s = Math.floor((left % 60000) / 1000)
+          .toString()
+          .padStart(2, "0");
+        timeEl.textContent = `⏱ ${m}:${s}`;
+        if (left <= 0) {
+          running = false;
+          document.querySelector(".question")?.remove();
+          controlBtn.textContent = "▶️ Сыграть снова";
+          clearInterval(phaseTimer);
+          return;
+        }
+        if (running && !paused) timerID = requestAnimationFrame(updateTime);
+      }
+      function startGame() {
+        gameType = Math.random() < 0.5 ? "*" : "/";
+        running = true;
+        paused = false;
+        score = 0;
+        wrongStreak = 0;
+        buffs = JSON.parse(
+          localStorage.getItem("buffs") ||
+            '{"slow":false,"shield":false,"double":false}'
+        );
+        updateHUD();
+        clearAnswers();
+        start = Date.now();
+        overlay.style.display = "none";
+        controlBtn.textContent = "⏸ Пауза";
+        shopBtn.style.display = "none";
+        spawnExample();
+        cancelAnimationFrame(timerID);
+        updateTime();
+        startPhaseCycle();
+      }
+      function pauseGame() {
+        paused = true;
+        document.querySelectorAll(".answer, .obstacle").forEach((el) => {
+          el.style.animationPlayState = "paused";
+        });
+        clearAnswers();
+        overlay.style.display = "flex";
+        controlBtn.textContent = "🔁 Возобновить";
+      }
+      function resumeGame() {
+        paused = false;
+        document.querySelectorAll(".answer, .obstacle").forEach((el) => {
+          el.style.animationPlayState = "running";
+        });
+        overlay.style.display = "none";
+        controlBtn.textContent = "⏸ Пауза";
+        updateTime();
+      }
+      controlBtn.onclick = () => {
+        if (!running) startGame();
+        else if (!paused) pauseGame();
+        else resumeGame();
+      };
+      shopBtn.onclick = () => {
+        if (running) return;
+        shop.style.display = "flex";
+      };
+      document.getElementById("closeShop").onclick = () =>
+        (shop.style.display = "none");
+      shop.querySelectorAll(".shop-item[data-buff]").forEach((btn) => {
+        btn.onclick = () => {
+          const buff = btn.dataset.buff,
+            prices = { slow: 10, shield: 100, double: 150 };
+          if (coins >= prices[buff]) {
+            coins -= prices[buff];
+            localStorage.setItem(
+              "buffs",
+              JSON.stringify({ ...buffs, [buff]: true })
+            );
+            updateHUD();
+            alert(`Куплено: ${buff}`);
+          } else alert("Недостаточно монет");
+        };
+      });
+      updateHUD();
+    </script>
+  </body>
+</html>

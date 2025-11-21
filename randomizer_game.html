@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<title>Randomizer — Вгадай число</title>
+<style>
+body {
+  margin: 0;
+  background: #020b1c;
+  font-family: 'Poppins', sans-serif;
+  color: #ff66ff;
+  text-shadow: 0 0 8px #ff33ff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+.container {
+  text-align: center;
+  width: 90%;
+  max-width: 420px;
+  padding: 20px;
+  border: 2px solid #ff33ff;
+  border-radius: 12px;
+  box-shadow: 0 0 20px #ff00ff;
+  background: #04112a;
+}
+
+/* Ряд мінімум/максимум */
+.row {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.row input {
+  width: 45%;
+}
+
+/* Неонові інпуты */
+input {
+  padding: 10px;   
+  border: 2px solid #ff33ff;
+  border-radius: 8px;
+  background: #0a1d3a;
+  color: #ff99ffa8;
+  font-size: 16px;
+  text-align: center;
+  outline: none;
+  text-shadow: 0 0 5px #ff55ff;
+  box-shadow: 0 0 10px #aa00ff inset;
+  background-color: #000;
+}
+
+/* Неонові кнопки */
+.btn {
+  padding: 10px 18px;
+  margin-top: 12px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: 700;
+  transition: 0.25s;
+  color: #fff;
+  text-shadow: 0 0 6px #fff;
+}
+
+/* Почати гру — синя */
+.start {
+  background: #0066ff;
+  box-shadow: 0 0 12px #3388ff;
+}
+.start:hover {
+  box-shadow: 0 0 20px #66aaff;
+}
+
+/* Обрати число — зелена */
+.choose {
+  background: #00ff99;
+  box-shadow: 0 0 12px #00ffaa;
+  color: #003300;
+}
+.choose:hover {
+  box-shadow: 0 0 20px #33ffbb;
+}
+
+/* Заново — біла */
+.reset {
+  background: #ffffff;
+  color: #000;
+  box-shadow: 0 0 12px #ffffff;
+}
+.reset:hover {
+  box-shadow: 0 0 18px #ffffff;
+}
+
+/* Текст підказок */
+#hint {
+  margin-top: 15px;
+  font-size: 22px;
+  font-weight: 700;
+  min-height: 40px;
+}
+
+/* Анімація для помилки/підказки */
+@keyframes neonFlashRed {
+  0% { text-shadow: 0 0 8px red; }
+  100% { text-shadow: 0 0 20px red; }
+}
+@keyframes neonFlashBlue {
+  0% { text-shadow: 0 0 8px #00aaff; }
+  100% { text-shadow: 0 0 20px #00ccff; }
+}
+@keyframes neonFlashGreen {
+  0% { text-shadow: 0 0 8px #00ff88; }
+  100% { text-shadow: 0 0 20px #00ff88; }
+}
+
+.flash-red { animation: neonFlashRed 0.3s; }
+.flash-blue { animation: neonFlashBlue 0.3s; }
+.flash-green { animation: neonFlashGreen 0.4s; }
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h2>🔮 Randomizer — Вгадай число</h2>
+
+<!-- Мінімум та максимум -->
+<div class="row">
+  <input id="min" type="number" placeholder="Мінімум" min="1" max="10000" >
+  <input id="max" type="number" placeholder="Максимум" min="1" max="10000">
+</div>
+
+<button class="btn start" onclick="startGame()">Почати гру</button>
+
+<hr style="margin: 18px 0; border-color:#ff33ff;">
+
+<input style="color:rgb(182, 127, 255)" id="guess" type="number" placeholder="Введи число" disabled>
+
+<button class="btn choose" id="chooseBtn" onclick="checkGuess()" disabled>
+  Обрати число
+</button>
+
+<button class="btn reset" onclick="location.reload()">Заново</button>
+
+<div id="hint"></div>
+
+</div>
+
+<script>
+let secret = null;
+let lastHint = "";
+
+function startGame() {
+  let min = Number(document.getElementById("min").value);
+  let max = Number(document.getElementById("max").value);
+
+  if (!min) min = 1;
+  if (!max) max = 10000;
+
+  if (min >= max) {
+    alert("Мінімум має бути меншим за максимум!");
+    return;
+  }
+
+  secret = Math.floor(Math.random() * (max - min + 1)) + min;
+
+  document.getElementById("guess").disabled = false;
+  document.getElementById("chooseBtn").disabled = false;
+
+  let hint = document.getElementById("hint");
+  hint.textContent = "🎮 Гра почалась!";
+  hint.className = "flash-blue";
+
+  console.log("DEBUG SECRET:", secret);
+}
+
+function checkGuess() {
+  const guess = Number(document.getElementById("guess").value);
+  let hint = document.getElementById("hint");
+
+  if (!guess) return;
+
+  if (guess === secret) {
+    hint.textContent = "✅ Ти вгадав!";
+    hint.style.color = "#00ff99";
+    hint.className = "flash-green";
+    return;
+  }
+
+  // Повторення підказки також запускає анімацію
+  if (guess < secret) {
+    hint.textContent = "🔵 Загадане число більше!";
+    hint.style.color = "#33aaff";
+    hint.className = "flash-blue";
+  } else {
+    hint.textContent = "🔴 Загадане число менше!";
+    hint.style.color = "#ff4444";
+    hint.className = "flash-red";
+  }
+}
+</script>
+
+</body>
+</html>

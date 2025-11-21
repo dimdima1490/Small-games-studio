@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Game Hub — Меню ігор</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        font-family: "Poppins", sans-serif;
+        background: radial-gradient(circle at top, #ff4df0, #0b0020);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        color: #fff;
+        overflow: hidden;
+        text-shadow: 0 0 12px #ff4df0;
+    }
+
+    .menu {
+        background: rgba(20, 0, 40, 0.65);
+        border: 2px solid #ff4df0;
+        box-shadow: 0 0 25px #ff4df0;
+        border-radius: 20px;
+        padding: 35px 50px;
+        width: 380px;
+        text-align: center;
+        animation: fade 0.7s ease;
+    }
+
+    h1 {
+        font-size: 36px;
+        margin-bottom: 25px;
+    }
+
+    .btn {
+        display: block;
+        width: 100%;
+        padding: 15px;
+        margin-top: 15px;
+        font-size: 20px;
+        border-radius: 12px;
+        border: 2px solid #ff4df0;
+        background: transparent;
+        color: #fff;
+        cursor: pointer;
+        transition: 0.3s;
+        text-shadow: 0 0 10px #ff4df0;
+        text-decoration: none;
+    }
+
+    .btn:hover {
+        background: #ff4df0;
+        box-shadow: 0 0 20px #ff4df0;
+    }
+
+    @keyframes fade {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+</style>
+</head>
+<body>
+
+<div class="menu">
+    <h1>🎮 Game Hub</h1>
+
+    <a href="runner.html" class="btn">🏃 Math Runner</a>
+    <a href="randomizer_game.html" class="btn">🔢 Randomizer — Вгадай число</a>
+</div>
+
+</body>
+</html>

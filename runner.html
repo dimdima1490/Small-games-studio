@@ -1,463 +1,1419 @@
 <!DOCTYPE html>
-<html lang="ru">
-  <head>
+<html lang="uk">
+<head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Math Runner 5.0</title>
     <style>
-      body {
-        margin: 0;
-        overflow: hidden;
-        font-family: "Poppins", sans-serif;
-        height: 100vh;
-        display: flex;
-        flex-direction: column;
-        color: #111;
-        background: linear-gradient(#a8e6ff, #fff);
-      }
-      #hud {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 8px 20px;
-        background: rgba(255, 255, 255, 0.5);
-        font-weight: 600;
-        font-size: 18px;
-        backdrop-filter: blur(6px);
-      }
-      #game {
-        flex: 1;
-        position: relative;
-        overflow: hidden;
-      }
-      .lane {
-        position: absolute;
-        bottom: 0;
-        width: 33.333%;
-        height: 100%;
-      }
-      .lane:nth-child(1) {
-        left: 0;
-      }
-      .lane:nth-child(2) {
-        left: 33.333%;
-      }
-      .lane:nth-child(3) {
-        left: 66.666%;
-      }
-      .player {
-        position: absolute;
-        bottom: 60px;
-        width: 80px;
-        height: 80px;
-        border-radius: 50%;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 30px;
-        background: #ffce00;
-        left: calc(50% - 40px);
-        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
-        transition: left 0.25s, transform 0.2s;
-      }
-      .player.jump {
-        transform: translateY(-80px);
-      }
-      .answer {
-        position: absolute;
-        width: 120px;
-        height: 60px;
-        background: #fff;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 22px;
-        font-weight: 700;
-        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
-        animation: fall linear forwards;
-      }
-      @keyframes fall {
-        from {
-          transform: translateY(-80px);
+        :root {
+            --primary-bg: linear-gradient(to bottom, #1a2980, #26d0ce);
+            --hud-bg: rgba(255, 255, 255, 0.5);
+            --player-bg: #ffce00;
+            --answer-bg: #fff;
+            --text-color: #111;
+            --button-bg: rgba(255, 255, 255, 0.8);
+            --shop-bg: rgba(255, 255, 255, 0.95);
+            --overlay-bg: rgba(0, 0, 0, 0.6);
+            --settings-height: 80vh;
         }
-        to {
-          transform: translateY(520px);
-          opacity: 0;
+
+        .theme-dark {
+            --primary-bg: linear-gradient(to bottom, #0f0f0f, #2d2d2d);
+            --hud-bg: rgba(50, 50, 50, 0.7);
+            --player-bg: #ff9800;
+            --answer-bg: #424242;
+            --text-color: #f5f5f5;
+            --button-bg: rgba(80, 80, 80, 0.8);
+            --shop-bg: rgba(60, 60, 60, 0.95);
+            --overlay-bg: rgba(0, 0, 0, 0.7);
         }
-      }
-      .obstacle {
-        position: absolute;
-        width: 100px;
-        height: 40px;
-        background: #c62828;
-        border-radius: 8px;
-        bottom: 0;
-        animation: moveDown 4s linear forwards;
-      }
-      @keyframes moveDown {
-        0% {
-          top: -60px;
+
+        .theme-cherry-blue {
+            --primary-bg: linear-gradient(to bottom, #8A2BE2, #1E90FF);
+            --hud-bg: rgba(50, 50, 50, 0.7);
+            --player-bg: #FF1493;
+            --answer-bg: #424242;
+            --text-color: #f5f5f5;
+            --button-bg: rgba(80, 80, 80, 0.8);
+            --shop-bg: rgba(60, 60, 60, 0.95);
+            --overlay-bg: rgba(0, 0, 0, 0.7);
         }
-        100% {
-          top: 100%;
-          opacity: 0;
+
+        .theme-cherry-black {
+            --primary-bg: linear-gradient(to bottom, #8A2BE2, #000000);
+            --hud-bg: rgba(50, 50, 50, 0.7);
+            --player-bg: #FF1493;
+            --answer-bg: #424242;
+            --text-color: #f5f5f5;
+            --button-bg: rgba(80, 80, 80, 0.8);
+            --shop-bg: rgba(60, 60, 60, 0.95);
+            --overlay-bg: rgba(0, 0, 0, 0.7);
         }
-      }
-      #pauseOverlay {
-        position: absolute;
-        inset: 0;
-        background: rgba(0, 0, 0, 0.6);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        color: #fff;
-        font-size: 42px;
-        font-weight: 900;
-        backdrop-filter: blur(4px);
-      }
-      #controls {
-        position: absolute;
-        top: 15px;
-        left: 20px;
-        background: rgba(255, 255, 255, 0.8);
-        padding: 10px 15px;
-        border-radius: 12px;
-        cursor: pointer;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-        font-weight: 700;
-      }
-      #shopBtn {
-        position: absolute;
-        top: 15px;
-        right: 20px;
-        background: #fff;
-        padding: 10px 15px;
-        border-radius: 12px;
-        cursor: pointer;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
-        font-weight: 700;
-      }
-      #shop {
-        position: absolute;
-        inset: 0;
-        background: rgba(255, 255, 255, 0.95);
-        display: none;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 15px;
-        font-size: 20px;
-      }
-      .shop-item {
-        background: #eee;
-        padding: 10px 20px;
-        border-radius: 10px;
-        cursor: pointer;
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-      }
-      .shop-item:hover {
-        background: #ddd;
-      }
+
+        .theme-cherry-white {
+            --primary-bg: linear-gradient(to bottom, #8A2BE2, #FFFFFF);
+            --hud-bg: rgba(255, 255, 255, 0.7);
+            --player-bg: #FF1493;
+            --answer-bg: #fff;
+            --text-color: #111;
+            --button-bg: rgba(255, 255, 255, 0.9);
+            --shop-bg: rgba(255, 255, 255, 0.98);
+            --overlay-bg: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: "Poppins", sans-serif;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            color: var(--text-color);
+            background: var(--primary-bg);
+            transition: background 0.5s, color 0.5s;
+        }
+        #hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 20px;
+            background: var(--hud-bg);
+            font-weight: 600;
+            font-size: 18px;
+            backdrop-filter: blur(6px);
+        }
+        #game {
+            flex: 1;
+            position: relative;
+            overflow: hidden;
+        }
+        .lane {
+            position: absolute;
+            bottom: 0;
+            width: 33.333%;
+            height: 100%;
+        }
+        .lane:nth-child(1) {
+            left: 0;
+        }
+        .lane:nth-child(2) {
+            left: 33.333%;
+        }
+        .lane:nth-child(3) {
+            left: 66.666%;
+        }
+        .player {
+            position: absolute;
+            bottom: 60px;
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            background: var(--player-bg);
+            left: calc(50% - 40px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+            transition: left 0.25s, transform 0.2s;
+        }
+        .player.jump {
+            transform: translateY(-80px);
+        }
+        .answer {
+            position: absolute;
+            width: 120px;
+            height: 60px;
+            background: var(--answer-bg);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+            animation: fall linear forwards;
+            color: var(--text-color);
+        }
+        @keyframes fall {
+            from {
+                transform: translateY(-80px);
+            }
+            to {
+                transform: translateY(520px);
+                opacity: 0;
+            }
+        }
+        #pauseOverlay {
+            position: absolute;
+            inset: 0;
+            background: var(--overlay-bg);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 42px;
+            font-weight: 900;
+            backdrop-filter: blur(4px);
+            z-index: 10;
+        }
+        #controls {
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            background: var(--button-bg);
+            padding: 10px 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            font-weight: 700;
+            z-index: 5;
+            color: var(--text-color);
+        }
+        #shopBtn, #settingsBtn {
+            position: absolute;
+            top: 15px;
+            background: var(--button-bg);
+            padding: 10px 15px;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            font-weight: 700;
+            z-index: 5;
+            color: var(--text-color);
+        }
+        #shopBtn {
+            right: 200px;
+        }
+        #settingsBtn {
+            right: 20px;
+        }
+        #shop, #settings, #timeSelection {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: var(--shop-bg);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            border-radius: 15px;
+            font-size: 20px;
+            z-index: 10;
+            color: var(--text-color);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+            width: 90%;
+            max-width: 500px;
+            overflow: hidden;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .shop-content, .settings-content, .time-content {
+            padding: 20px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+        .shop-item, .settings-item {
+            background: #eee;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+            color: #111;
+            text-align: center;
+            min-width: 200px;
+        }
+        .shop-item:hover, .settings-item:hover {
+            background: #ddd;
+        }
+        .tooltip {
+            position: absolute;
+            top: -50px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 20;
+            display: none;
+        }
+        .shop-item:hover .tooltip {
+            display: block;
+        }
+        .buffs-container {
+            position: absolute;
+            top: 60px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+        }
+        .buff {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            background: var(--button-bg);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            cursor: pointer;
+            transition: transform 0.2s;
+            position: relative;
+            color: var(--text-color);
+        }
+        .buff:hover {
+            transform: scale(1.1);
+        }
+        .buff.disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        .buff.active {
+            background: var(--player-bg);
+        }
+        .buff:hover::after {
+            content: attr(data-description);
+            position: absolute;
+            bottom: -40px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 14px;
+            white-space: nowrap;
+            z-index: 5;
+        }
+        .time-option {
+            background: #4a90e2;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.2s;
+            font-weight: 700;
+            width: 100%;
+            text-align: center;
+            color: white;
+        }
+        .time-option:hover {
+            background: #357abd;
+        }
+        .time-option.selected {
+            background: #2c5aa0;
+        }
+        .time-reward {
+            font-size: 14px;
+            margin-top: 5px;
+            opacity: 0.8;
+        }
+        .buff-timer {
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: #ff4444;
+            transform-origin: left;
+            transform: scaleX(0);
+            transition: transform 1s linear;
+        }
+        .cloud {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            opacity: 0.8;
+        }
+        .cloud:nth-child(1) {
+            width: 100px;
+            height: 40px;
+            top: 20%;
+            left: 10%;
+        }
+        .cloud:nth-child(2) {
+            width: 150px;
+            height: 60px;
+            top: 30%;
+            right: 15%;
+        }
+        .cloud:nth-child(3) {
+            width: 120px;
+            height: 50px;
+            top: 60%;
+            left: 20%;
+        }
+        .language-option, .theme-option {
+            background: #eee;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            color: #111;
+        }
+        .language-option.active, .theme-option.active {
+            background: #4a90e2;
+            color: white;
+        }
+        .settings-section {
+            margin: 15px 0;
+            text-align: center;
+            width: 100%;
+        }
+        .settings-section h3 {
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+        .operation-option {
+            background: #eee;
+            padding: 8px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+            color: #111;
+            display: inline-block;
+        }
+        .operation-option.active {
+            background: #4a90e2;
+            color: white;
+        }
+        .customization-input {
+            padding: 8px;
+            border-radius: 8px;
+            border: 1px solid #ccc;
+            margin: 5px;
+            width: 150px;
+        }
+        #currentTimeDisplay {
+            position: absolute;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--button-bg);
+            padding: 10px 15px;
+            border-radius: 12px;
+            font-weight: 700;
+            z-index: 5;
+            color: var(--text-color);
+        }
+        .invalid-emoji {
+            border-color: red !important;
+            animation: shake 0.5s;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        .operations-section {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .operations-section h3 {
+            margin-bottom: 10px;
+            color: var(--text-color);
+        }
+        .gradient-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .gradient-input {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .gradient-input label {
+            min-width: 100px;
+            text-align: right;
+        }
     </style>
-  </head>
-  <body>
+</head>
+<body>
     <div id="hud">
-      <div>🪙 <span id="coins">0</span></div>
-      <div>⭐ <span id="score">0</span></div>
-      <div id="time">⏱ 05:00</div>
+        <div>🏆 <span id="wins">0</span></div>
+        <div>⭐ <span id="stars">0</span></div>
+        <div id="time">⏱ 05:00</div>
     </div>
     <div id="game">
-      <div class="lane"></div>
-      <div class="lane"></div>
-      <div class="lane"></div>
-      <div id="player" class="player">🏃‍♂️</div>
-      <div id="pauseOverlay">Пауза</div>
-      <div id="controls">▶️ Начать</div>
-      <div id="shopBtn">🛒 Магазин</div>
-      <div id="shop">
-        <div><b>Магазин бафов</b></div>
-        <div class="shop-item" data-buff="slow">🐢 Замедление — 50</div>
-        <div class="shop-item" data-buff="shield">🛡️ Щит — 100</div>
-        <div class="shop-item" data-buff="double">💰 Х2 монеты — 150</div>
-        <div class="shop-item" id="closeShop">⬅️ Назад</div>
-      </div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        <div class="lane"></div>
+        
+        <!-- Декоративні хмари -->
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        <div class="cloud"></div>
+        
+        <div id="player" class="player">🏃‍♂️</div>
+        <div id="pauseOverlay">Пауза</div>
+        <div id="controls">▶️ <span class="text-start">Обрати час</span></div>
+        <div id="currentTimeDisplay">Час: 5 хв</div>
+        <div id="shopBtn">🛒 <span class="text-shop">Магазин</span></div>
+        <div id="settingsBtn">⚙️ <span class="text-settings">Налаштування</span></div>
+        
+        <!-- Меню вибору часу -->
+        <div id="timeSelection">
+            <div class="time-content">
+                <div class="text-select-time" style="font-size: 28px; margin-bottom: 20px;">Оберіть час гри</div>
+                <div class="time-option selected" data-time="1">
+                    1 <span class="text-minute">хвилина</span>
+                    <div class="time-reward">Нагорода: 1 🏆</div>
+                </div>
+                <div class="time-option" data-time="2">
+                    2 <span class="text-minute">хвилини</span>
+                    <div class="time-reward">Нагорода: 2 🏆</div>
+                </div>
+                <div class="time-option" data-time="3">
+                    3 <span class="text-minute">хвилини</span>
+                    <div class="time-reward">Нагорода: 4 🏆</div>
+                </div>
+                <div class="time-option" data-time="4">
+                    4 <span class="text-minute">хвилини</span>
+                    <div class="time-reward">Нагорода: 6 🏆</div>
+                </div>
+                <div class="time-option" data-time="5">
+                    5 <span class="text-minute">хвилин</span>
+                    <div class="time-reward">Нагорода: 7 🏆</div>
+                </div>
+                
+                <div class="operations-section">
+                    <h3 class="text-select-operations">Оберіть типи завдань</h3>
+                    <div>
+                        <div class="operation-option" data-operation="+">+</div>
+                        <div class="operation-option" data-operation="-">-</div>
+                        <div class="operation-option active" data-operation="*">×</div>
+                        <div class="operation-option" data-operation="/">÷</div>
+                    </div>
+                    <div style="font-size: 14px; margin-top: 10px; color: #666;">
+                        Мінімум 1, максимум 4 операції
+                    </div>
+                </div>
+                
+                <div style="display: flex; gap: 10px; margin-top: 20px;">
+                    <div id="startGame" class="time-option" style="background: #4CAF50;">▶️ <span class="text-start-game">Почати гру</span></div>
+                    <div id="closeTimeSelection" class="time-option" style="background: #f44336;">❌ <span class="text-close">Вийти</span></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Магазин -->
+        <div id="shop">
+            <div class="shop-content">
+                <div class="text-shop-title"><b>Магазин</b></div>
+                
+                <div class="shop-item" data-buff="exchange">
+                    <span class="text-exchange">🔄 1 🏆 → 10 ⭐</span>
+                    <div class="tooltip">Обміняти 1 перемогу на 10 зірок</div>
+                </div>
+                
+                <div class="shop-item" data-buff="slow">
+                    <span class="text-slow-buff">🐢 Уповільнення часу — 100 ⭐</span>
+                    <div class="tooltip">Уповільнює падіння відповідей на 10 секунд</div>
+                </div>
+                <div class="shop-item" data-buff="double">
+                    <span class="text-double-buff">💰 Х2 зірки — 200 ⭐</span>
+                    <div class="tooltip">Подвоює отримувані зірки на 15 секунд</div>
+                </div>
+                <div class="shop-item" data-buff="skip">
+                    <span class="text-skip-buff">🚫 Пропуск питання — 150 ⭐</span>
+                    <div class="tooltip">Пропускає поточне питання</div>
+                </div>
+                <div class="shop-item" id="closeShop"><span class="text-back">⬅️ Назад</span></div>
+            </div>
+        </div>
+        
+        <!-- Налаштування -->
+        <div id="settings">
+            <div class="settings-content">
+                <div class="text-settings-title"><b>Налаштування</b></div>
+                
+                <div class="settings-section">
+                    <h3 class="text-language">Мова</h3>
+                    <div>
+                        <div class="language-option" data-lang="ru">Русский</div>
+                        <div class="language-option active" data-lang="uk">Українська</div>
+                        <div class="language-option" data-lang="en">English</div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="text-theme">Тема</h3>
+                    <div>
+                        <div class="theme-option active" data-theme="default">Стандартна</div>
+                        <div class="theme-option" data-theme="dark">Темна</div>
+                        <div class="theme-option" data-theme="cherry-blue">Вишнево-синя</div>
+                        <div class="theme-option" data-theme="cherry-black">Вишнево-чорна</div>
+                        <div class="theme-option" data-theme="cherry-white">Вишнево-біла</div>
+                    </div>
+                </div>
+                
+                <div class="settings-section">
+                    <h3 class="text-customization">Кастомізація</h3>
+                    <div>
+                        <input type="text" id="playerIconInput" class="customization-input" placeholder="Емодзі гравця" maxlength="2">
+                        <button id="applyPlayerIcon" class="settings-item text-apply">Застосувати</button>
+                        <button id="resetPlayerIcon" class="settings-item text-reset-icon">Скинути емодзі</button>
+                    </div>
+                    <div class="gradient-inputs">
+                        <div class="gradient-input">
+                            <label for="topColorInput">Верхній колір:</label>
+                            <input type="color" id="topColorInput" class="customization-input" value="#1a2980">
+                        </div>
+                        <div class="gradient-input">
+                            <label for="bottomColorInput">Нижній колір:</label>
+                            <input type="color" id="bottomColorInput" class="customization-input" value="#26d0ce">
+                        </div>
+                        <div>
+                            <button id="applyBackgroundGradient" class="settings-item text-apply">Застосувати градієнт</button>
+                            <button id="resetBackgroundGradient" class="settings-item text-reset-bg">Скинути фон</button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="shop-item" id="closeSettings"><span class="text-back">⬅️ Назад</span></div>
+            </div>
+        </div>
+        
+        <!-- Активні бафи -->
+        <div class="buffs-container">
+            <div class="buff disabled" data-buff="slow" data-description="Уповільнення часу (10 сек)"><span>🐢</span><div class="buff-timer"></div></div>
+            <div class="buff disabled" data-buff="double" data-description="Х2 зірки (15 сек)"><span>💰</span><div class="buff-timer"></div></div>
+            <div class="buff disabled" data-buff="skip" data-description="Пропуск питання"><span>🚫</span><div class="buff-timer"></div></div>
+        </div>
     </div>
 
     <script>
-      const player = document.getElementById("player"),
-        coinsEl = document.getElementById("coins"),
-        scoreEl = document.getElementById("score"),
-        timeEl = document.getElementById("time"),
-        controlBtn = document.getElementById("controls"),
-        overlay = document.getElementById("pauseOverlay"),
-        shop = document.getElementById("shop"),
-        shopBtn = document.getElementById("shopBtn");
-      let lane = 1,
-        coins = +localStorage.getItem("coins") || 0,
-        score = 0,
-        wrongStreak = 0,
-        start = 0,
-        duration = 5 * 60 * 1000,
-        running = false,
-        paused = false,
-        timerID = null;
-      let gameType = "*",
-        phase = "math",
-        phaseTimer = null,
-        activeAnswers = [],
-        buffs = { slow: false, shield: false, double: false };
-      function randInt(a, b) {
-        return Math.floor(a + Math.random() * (b - a + 1));
-      }
-      function updateHUD() {
-        coinsEl.textContent = coins;
-        scoreEl.textContent = score;
-        localStorage.setItem("coins", coins);
-      }
-      function setLane(n) {
-        lane = Math.max(0, Math.min(2, n));
-        player.style.left = `calc(${16.666 + 33.333 * lane}% - 40px)`;
-      }
-      window.addEventListener("keydown", (e) => {
-        if (!running || paused) return;
-        if (e.code === "KeyA") setLane(lane - 1);
-        if (e.code === "KeyD") setLane(lane + 1);
-        if (e.code === "KeyW") jump();
-      });
-      function jump() {
-        if (player.classList.contains("jump")) return;
-        player.classList.add("jump");
-        setTimeout(() => player.classList.remove("jump"), 600);
-      }
-      function genExample() {
-        let a,
-          b,
-          ans,
-          t = gameType;
-        if (t === "*") {
-          a = randInt(2, 10);
-          b = randInt(2, 10);
-          ans = a * b;
-        } else {
-          b = randInt(2, 10);
-          ans = randInt(2, 10);
-          a = b * ans;
-        }
-        const fake1 = Math.max(1, ans + randInt(-5, 5)),
-          fake2 = Math.max(1, ans + randInt(-5, 5));
-        const arr = [
-          ans,
-          fake1 === ans ? fake1 + 2 : fake1,
-          fake2 === ans ? fake2 + 3 : fake2,
-        ].sort(() => Math.random() - 0.5);
-        return {
-          text: `${a}${t === "*" ? "×" : ":"}${b}`,
-          answers: arr,
-          correct: ans,
+        // Тексти для локалізації
+        const translations = {
+            ru: {
+                start: "Выбрать время",
+                shop: "Магазин",
+                settings: "Настройки",
+                startGame: "Начать игру",
+                selectTime: "Выберите время игры",
+                minute: "минута",
+                minutes: "минуты",
+                minutes5: "минут",
+                selectOperations: "Выберите типы задач",
+                shopTitle: "Магазин",
+                exchange: "🔄 1 🏆 → 10 ⭐",
+                slowBuff: "🐢 Замедление времени — 100 ⭐",
+                doubleBuff: "💰 Х2 звезды — 200 ⭐",
+                skipBuff: "🚫 Пропуск вопроса — 150 ⭐",
+                back: "⬅️ Назад",
+                close: "Выйти",
+                settingsTitle: "Настройки",
+                language: "Язык",
+                theme: "Тема",
+                customization: "Кастомизация",
+                apply: "Применить",
+                resetIcon: "Сбросить эмодзи",
+                resetBg: "Сбросить фон",
+                pause: "Пауза",
+                resume: "Возобновить",
+                time: "Время",
+                wins: "Победы",
+                stars: "Звезды",
+                notEnoughStars: "Недостаточно звезд",
+                notEnoughWins: "Недостаточно побед",
+                reward: "Награда",
+                timeReward: "Награда за время:",
+                topColor: "Верхний цвет:",
+                bottomColor: "Нижний цвет:",
+                applyGradient: "Применить градиент"
+            },
+            uk: {
+                start: "Обрати час",
+                shop: "Магазин",
+                settings: "Налаштування",
+                startGame: "Почати гру",
+                selectTime: "Оберіть час гри",
+                minute: "хвилина",
+                minutes: "хвилини",
+                minutes5: "хвилин",
+                selectOperations: "Оберіть типи завдань",
+                shopTitle: "Магазин",
+                exchange: "🔄 1 🏆 → 10 ⭐",
+                slowBuff: "🐢 Уповільнення часу — 100 ⭐",
+                doubleBuff: "💰 Х2 зірки — 200 ⭐",
+                skipBuff: "🚫 Пропуск питання — 150 ⭐",
+                back: "⬅️ Назад",
+                close: "Вийти",
+                settingsTitle: "Налаштування",
+                language: "Мова",
+                theme: "Тема",
+                customization: "Кастомізація",
+                apply: "Застосувати",
+                resetIcon: "Скинути емодзі",
+                resetBg: "Скинути фон",
+                pause: "Пауза",
+                resume: "Продовжити",
+                time: "Час",
+                wins: "Перемоги",
+                stars: "Зірки",
+                notEnoughStars: "Недостатньо зірок",
+                notEnoughWins: "Недостатньо перемог",
+                reward: "Нагорода",
+                timeReward: "Нагорода за час:",
+                topColor: "Верхній колір:",
+                bottomColor: "Нижній колір:",
+                applyGradient: "Застосувати градієнт"
+            },
+            en: {
+                start: "Select Time",
+                shop: "Shop",
+                settings: "Settings",
+                startGame: "Start Game",
+                selectTime: "Select game time",
+                minute: "minute",
+                minutes: "minutes",
+                minutes5: "minutes",
+                selectOperations: "Select problem types",
+                shopTitle: "Shop",
+                exchange: "🔄 1 🏆 → 10 ⭐",
+                slowBuff: "🐢 Slow Time — 100 ⭐",
+                doubleBuff: "💰 X2 Stars — 200 ⭐",
+                skipBuff: "🚫 Skip Question — 150 ⭐",
+                back: "⬅️ Back",
+                close: "Exit",
+                settingsTitle: "Settings",
+                language: "Language",
+                theme: "Theme",
+                customization: "Customization",
+                apply: "Apply",
+                resetIcon: "Reset Emoji",
+                resetBg: "Reset Background",
+                pause: "Pause",
+                resume: "Resume",
+                time: "Time",
+                wins: "Wins",
+                stars: "Stars",
+                notEnoughStars: "Not enough stars",
+                notEnoughWins: "Not enough wins",
+                reward: "Reward",
+                timeReward: "Time reward:",
+                topColor: "Top color:",
+                bottomColor: "Bottom color:",
+                applyGradient: "Apply gradient"
+            }
         };
-      }
-      function spawnExample() {
-        if (!running || paused) return;
-        clearAnswers();
-        const ex = genExample();
-        const q = document.createElement("div");
-        q.className = "question";
-        q.textContent = ex.text;
-        q.style.fontSize = "100px";
-        q.style.textAlign = "center";
 
-        game.appendChild(q);
+        // Отримуємо елементи DOM
+        const player = document.getElementById("player"),
+            winsEl = document.getElementById("wins"),
+            starsEl = document.getElementById("stars"),
+            timeEl = document.getElementById("time"),
+            controlBtn = document.getElementById("controls"),
+            overlay = document.getElementById("pauseOverlay"),
+            shop = document.getElementById("shop"),
+            shopBtn = document.getElementById("shopBtn"),
+            settingsBtn = document.getElementById("settingsBtn"),
+            settings = document.getElementById("settings"),
+            timeSelection = document.getElementById("timeSelection"),
+            startGameBtn = document.getElementById("startGame"),
+            closeTimeSelectionBtn = document.getElementById("closeTimeSelection"),
+            currentTimeDisplay = document.getElementById("currentTimeDisplay"),
+            buffsContainer = document.querySelector(".buffs-container"),
+            playerIconInput = document.getElementById("playerIconInput"),
+            topColorInput = document.getElementById("topColorInput"),
+            bottomColorInput = document.getElementById("bottomColorInput"),
+            applyPlayerIconBtn = document.getElementById("applyPlayerIcon"),
+            resetPlayerIconBtn = document.getElementById("resetPlayerIcon"),
+            applyBackgroundGradientBtn = document.getElementById("applyBackgroundGradient"),
+            resetBackgroundGradientBtn = document.getElementById("resetBackgroundGradient"),
+            closeShopBtn = document.getElementById("closeShop"),
+            closeSettingsBtn = document.getElementById("closeSettings");
+        
+        // Змінні гри
+        let lane = 1,
+            wins = +localStorage.getItem("wins") || 0,
+            stars = +localStorage.getItem("stars") || 0,
+            score = 0,
+            wrongStreak = 0,
+            start = 0,
+            duration = 5 * 60 * 1000, // 5 хвилин за замовчуванням
+            running = false,
+            paused = false,
+            timerID = null,
+            currentLang = localStorage.getItem("language") || "uk",
+            currentTheme = localStorage.getItem("theme") || "default",
+            selectedOperations = JSON.parse(localStorage.getItem("selectedOperations")) || ["*"], // Тільки множення за замовчуванням
+            timeRewards = {1: 1, 2: 2, 3: 4, 4: 6, 5: 7}; // Нагороди за час гри
+        
+        // Час анімації для різних типів операцій (в секундах)
+        const animationTimes = {
+            "+": 5.0,   // Більше часу для додавання
+            "-": 5.0,   // Більше часу для віднімання
+            "*": 3.5,   // Стандартний час для множення
+            "/": 3.5    // Стандартний час для ділення
+        };
+        
+        let activeAnswers = [],
+            buffs = {
+                slow: { active: false, uses: 0, duration: 10000 },
+                double: { active: false, uses: 0, duration: 15000 },
+                skip: { active: false, uses: 0, duration: 0 }
+            };
 
-        let finished = 0;
-        const total = ex.answers.length;
+        // Застосовуємо збережену тему
+        document.body.classList.add(`theme-${currentTheme}`);
+        
+        // Завантажуємо збережені бафи
+        const savedBuffs = localStorage.getItem("buffs");
+        if (savedBuffs) {
+            const parsed = JSON.parse(savedBuffs);
+            buffs.slow.uses = parsed.slow?.uses || 0;
+            buffs.double.uses = parsed.double?.uses || 0;
+            buffs.skip.uses = parsed.skip?.uses || 0;
+            updateBuffsUI();
+        }
 
-        ex.answers.forEach((ans, i) => {
-          const el = document.createElement("div");
-          el.className = "answer";
-          el.textContent = ans;
-          el.style.left = `calc(${16.666 + 33.333 * i}% - 60px)`;
-          el.style.animationDuration = buffs.slow ? "6s" : "3.5s";
+        // Завантажуємо кастомізацію
+        const savedPlayerIcon = localStorage.getItem("playerIcon");
+        if (savedPlayerIcon) {
+            player.textContent = savedPlayerIcon;
+            playerIconInput.value = savedPlayerIcon;
+        }
+        
+        const savedTopColor = localStorage.getItem("topColor");
+        const savedBottomColor = localStorage.getItem("bottomColor");
+        if (savedTopColor && savedBottomColor) {
+            document.body.style.background = `linear-gradient(to bottom, ${savedTopColor}, ${savedBottomColor})`;
+            topColorInput.value = savedTopColor;
+            bottomColorInput.value = savedBottomColor;
+        }
 
-          el.addEventListener("animationend", () => {
-            if (i === lane) {
-              if (ans === ex.correct) {
-                coins += buffs.double ? 2 : 1;
-                score += 5;
-                wrongStreak = 0;
-              } else {
-                wrongStreak++;
-                score = Math.max(0, score - wrongStreak * 3);
-              }
-              updateHUD();
-            }
-
-            el.remove();
-            finished++;
-
-            if (finished === total) {
-              q.remove();
-              nextStep();
-            }
-          });
-
-          game.appendChild(el);
-          activeAnswers.push(el);
-        });
-        if (Math.random() < 0.3) spawnObstacle();
-      }
-      function spawnObstacle() {
-        const o = document.createElement("div");
-        o.className = "obstacle";
-        o.style.left = `calc(${16.666 + 33.333 * randInt(0, 2)}% - 50px)`;
-        o.style.animationDuration = buffs.slow ? "7s" : "4s";
-        game.appendChild(o);
-        const check = setInterval(() => {
-          if (!document.body.contains(o)) return clearInterval(check);
-          const r = o.getBoundingClientRect(),
-            p = player.getBoundingClientRect();
-          const hit = !(
-            r.right < p.left ||
-            r.left > p.right ||
-            r.bottom < p.top ||
-            r.top > p.bottom
-          );
-          if (hit && !player.classList.contains("jump")) {
-            if (buffs.shield) {
-              buffs.shield = false;
-              o.remove();
-            } else {
-              score = Math.max(0, score - 2);
-              updateHUD();
-            }
-          }
-        }, 100);
-        o.addEventListener("animationend", () => o.remove());
-      }
-      function clearAnswers() {
-        activeAnswers.forEach((a) => {
-          a.dispatchEvent(new Event("animationend"));
-          a.remove();
-        });
-        activeAnswers = [];
-      }
-      function nextStep() {
-        if (!running) return;
-        if (phase === "math") setTimeout(spawnExample, 300);
-      }
-      function startPhaseCycle() {
-        phaseTimer = setInterval(() => {
-          if (!running || paused) return;
-          if (phase === "math") {
-            phase = "obstacle";
-
-            activeAnswers.forEach((a) => {
-              a.style.animation = "none";
-              a.offsetHeight;
-              a.style.animation = "fall 0.1s linear forwards";
+        // Функція застосування мови
+        function applyLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem("language", lang);
+            
+            const t = translations[lang];
+            
+            // Оновлюємо тексти
+            document.querySelectorAll('.text-start').forEach(el => el.textContent = t.start);
+            document.querySelectorAll('.text-shop').forEach(el => el.textContent = t.shop);
+            document.querySelectorAll('.text-settings').forEach(el => el.textContent = t.settings);
+            document.querySelector('.text-start-game').textContent = t.startGame;
+            document.querySelector('.text-select-time').textContent = t.selectTime;
+            document.querySelector('.text-select-operations').textContent = t.selectOperations;
+            document.querySelector('.text-shop-title').textContent = t.shopTitle;
+            document.querySelector('.text-exchange').textContent = t.exchange;
+            document.querySelector('.text-slow-buff').textContent = t.slowBuff;
+            document.querySelector('.text-double-buff').textContent = t.doubleBuff;
+            document.querySelector('.text-skip-buff').textContent = t.skipBuff;
+            document.querySelectorAll('.text-back').forEach(el => el.textContent = t.back);
+            document.querySelector('.text-close').textContent = t.close;
+            document.querySelector('.text-settings-title').textContent = t.settingsTitle;
+            document.querySelector('.text-language').textContent = t.language;
+            document.querySelector('.text-theme').textContent = t.theme;
+            document.querySelector('.text-customization').textContent = t.customization;
+            document.querySelectorAll('.text-apply').forEach(el => el.textContent = t.apply);
+            document.querySelectorAll('.text-reset-icon').forEach(el => el.textContent = t.resetIcon);
+            document.querySelectorAll('.text-reset-bg').forEach(el => el.textContent = t.resetBg);
+            document.querySelectorAll('.text-apply-gradient').forEach(el => el.textContent = t.applyGradient);
+            
+            // Оновлюємо текст хвилин
+            document.querySelectorAll('.text-minute').forEach(el => {
+                const time = el.parentElement.dataset.time;
+                if (time === "1") el.textContent = t.minute;
+                else if (time === "5") el.textContent = t.minutes5;
+                else el.textContent = t.minutes;
             });
-            let t = 0,
-              interval = setInterval(() => {
-                if (paused || !running) return;
-
-                if (t > 10) {
-                  clearInterval(interval);
-                  phase = "math";
-                  spawnExample();
-                } else {
-                  spawnObstacle();
-                  t++;
+            
+            // Оновлюємо HUD
+            document.querySelector('#hud div:first-child').innerHTML = `🏆 <span id="wins">${wins}</span>`;
+            document.querySelector('#hud div:nth-child(2)').innerHTML = `⭐ <span id="stars">${stars}</span>`;
+            
+            // Оновлюємо активні мовні кнопки
+            document.querySelectorAll('.language-option').forEach(option => {
+                option.classList.remove('active');
+                if (option.dataset.lang === lang) {
+                    option.classList.add('active');
                 }
-              }, 1000);
-          }
-        }, 15000);
-      }
-      function updateTime() {
-        if (!running) return;
-        const elapsed = Date.now() - start,
-          left = Math.max(0, duration - elapsed);
-        const m = Math.floor(left / 60000)
-          .toString()
-          .padStart(2, "0");
-        const s = Math.floor((left % 60000) / 1000)
-          .toString()
-          .padStart(2, "0");
-        timeEl.textContent = `⏱ ${m}:${s}`;
-        if (left <= 0) {
-          running = false;
-          document.querySelector(".question")?.remove();
-          controlBtn.textContent = "▶️ Сыграть снова";
-          clearInterval(phaseTimer);
-          return;
+            });
+            
+            // Оновлюємо нагороди за час
+            document.querySelectorAll('.time-option[data-time]').forEach(option => {
+                const time = parseInt(option.dataset.time);
+                const reward = timeRewards[time];
+                option.querySelector('.time-reward').textContent = `${t.reward}: ${reward} 🏆`;
+            });
+            
+            // Оновлюємо підписи для кольорів
+            document.querySelectorAll('label[for="topColorInput"]').forEach(el => el.textContent = t.topColor);
+            document.querySelectorAll('label[for="bottomColorInput"]').forEach(el => el.textContent = t.bottomColor);
         }
-        if (running && !paused) timerID = requestAnimationFrame(updateTime);
-      }
-      function startGame() {
-        gameType = Math.random() < 0.5 ? "*" : "/";
-        running = true;
-        paused = false;
-        score = 0;
-        wrongStreak = 0;
-        buffs = JSON.parse(
-          localStorage.getItem("buffs") ||
-            '{"slow":false,"shield":false,"double":false}'
-        );
-        updateHUD();
-        clearAnswers();
-        start = Date.now();
-        overlay.style.display = "none";
-        controlBtn.textContent = "⏸ Пауза";
-        shopBtn.style.display = "none";
-        spawnExample();
-        cancelAnimationFrame(timerID);
-        updateTime();
-        startPhaseCycle();
-      }
-      function pauseGame() {
-        paused = true;
-        document.querySelectorAll(".answer, .obstacle").forEach((el) => {
-          el.style.animationPlayState = "paused";
+
+        // Функція застосування теми
+        function applyTheme(theme) {
+            currentTheme = theme;
+            localStorage.setItem("theme", theme);
+            
+            // Видаляємо всі класи тем
+            document.body.classList.remove('theme-default', 'theme-dark', 'theme-cherry-blue', 'theme-cherry-black', 'theme-cherry-white');
+            // Додаємо потрібний клас
+            document.body.classList.add(`theme-${theme}`);
+            
+            // Оновлюємо активні кнопки тем
+            document.querySelectorAll('.theme-option').forEach(option => {
+                option.classList.remove('active');
+                if (option.dataset.theme === theme) {
+                    option.classList.add('active');
+                }
+            });
+        }
+
+        // Функція для генерації випадкового цілого числа
+        function randInt(a, b) {
+            return Math.floor(a + Math.random() * (b - a + 1));
+        }
+        
+        // Оновлюємо інтерфейс гри
+        function updateHUD() {
+            winsEl.textContent = wins;
+            starsEl.textContent = stars;
+            localStorage.setItem("wins", wins);
+            localStorage.setItem("stars", stars);
+        }
+        
+        // Встановлюємо поточну смугу
+        function setLane(n) {
+            lane = Math.max(0, Math.min(2, n));
+            player.style.left = `calc(${16.666 + 33.333 * lane}% - 40px)`;
+        }
+        
+        // Додаємо обробники подій клавіатури
+        window.addEventListener("keydown", (e) => {
+            if (!running || paused) return;
+            if (e.code === "ArrowLeft" || e.code === "KeyA") setLane(lane - 1);
+            if (e.code === "ArrowRight" || e.code === "KeyD") setLane(lane + 1);
+            if (e.code === "ArrowUp" || e.code === "KeyW" || e.code === "Space") jump();
         });
-        clearAnswers();
-        overlay.style.display = "flex";
-        controlBtn.textContent = "🔁 Возобновить";
-      }
-      function resumeGame() {
-        paused = false;
-        document.querySelectorAll(".answer, .obstacle").forEach((el) => {
-          el.style.animationPlayState = "running";
-        });
-        overlay.style.display = "none";
-        controlBtn.textContent = "⏸ Пауза";
-        updateTime();
-      }
-      controlBtn.onclick = () => {
-        if (!running) startGame();
-        else if (!paused) pauseGame();
-        else resumeGame();
-      };
-      shopBtn.onclick = () => {
-        if (running) return;
-        shop.style.display = "flex";
-      };
-      document.getElementById("closeShop").onclick = () =>
-        (shop.style.display = "none");
-      shop.querySelectorAll(".shop-item[data-buff]").forEach((btn) => {
-        btn.onclick = () => {
-          const buff = btn.dataset.buff,
-            prices = { slow: 10, shield: 100, double: 150 };
-          if (coins >= prices[buff]) {
-            coins -= prices[buff];
-            localStorage.setItem(
-              "buffs",
-              JSON.stringify({ ...buffs, [buff]: true })
-            );
+        
+        // Функція стрибка
+        function jump() {
+            if (player.classList.contains("jump")) return;
+            player.classList.add("jump");
+            setTimeout(() => player.classList.remove("jump"), 600);
+        }
+        
+        // Генеруємо математичний приклад
+        function genExample() {
+            let a, b, ans;
+            // Вибираємо випадкову операцію з вибраних
+            const t = selectedOperations[Math.floor(Math.random() * selectedOperations.length)];
+            
+            if (t === "*") {
+                a = randInt(2, 10);
+                b = randInt(2, 10);
+                ans = a * b;
+            } else if (t === "/") {
+                b = randInt(2, 10);
+                ans = randInt(2, 10);
+                a = b * ans;
+            } else if (t === "+") {
+                a = randInt(1, 50);
+                b = randInt(1, 50);
+                ans = a + b;
+            } else if (t === "-") {
+                a = randInt(2, 100);
+                b = randInt(1, a-1);
+                ans = a - b;
+            }
+            
+            const fake1 = Math.max(1, ans + randInt(-5, 5)),
+                fake2 = Math.max(1, ans + randInt(-5, 5));
+            const arr = [
+                ans,
+                fake1 === ans ? fake1 + 2 : fake1,
+                fake2 === ans ? fake2 + 3 : fake2,
+            ].sort(() => Math.random() - 0.5);
+            return {
+                text: `${a}${t === "*" ? "×" : t === "/" ? ":" : t}${b}`,
+                answers: arr,
+                correct: ans,
+                operation: t
+            };
+        }
+        
+        // Створюємо новий приклад
+        function spawnExample() {
+            if (!running || paused) return;
+            clearAnswers();
+            const ex = genExample();
+            const q = document.createElement("div");
+            q.className = "question";
+            q.textContent = ex.text;
+            q.style.position = "absolute";
+            q.style.top = "30%";
+            q.style.left = "50%";
+            q.style.transform = "translateX(-50%)";
+            q.style.fontSize = "100px";
+            q.style.textAlign = "center";
+            q.style.color = "white";
+            q.style.textShadow = "2px 2px 4px rgba(0,0,0,0.5)";
+
+            game.appendChild(q);
+
+            let finished = 0;
+            const total = ex.answers.length;
+
+            // Визначаємо час анімації відповідно до операції
+            let baseTime = animationTimes[ex.operation];
+            // Якщо активний баф "slow", збільшуємо час
+            if (buffs.slow.active) baseTime *= (6 / 3.5); // Коефіцієнт для бафа
+            
+            ex.answers.forEach((ans, i) => {
+                const el = document.createElement("div");
+                el.className = "answer";
+                el.textContent = ans;
+                el.style.left = `calc(${16.666 + 33.333 * i}% - 60px)`;
+                el.style.animationDuration = `${baseTime}s`;
+
+                el.addEventListener("animationend", () => {
+                    // Перевіряємо, чи гра все ще триває
+                    if (!running) return;
+                    
+                    // Перевіряємо, чи гравець знаходиться в цій смузі
+                    if (i === lane) {
+                        // Перевіряємо, чи це правильна відповідь
+                        if (ans === ex.correct) {
+                            // Додаємо зірки за правильну відповідь
+                            stars += buffs.double.active ? 2 : 1;
+                            score += 5;
+                            wrongStreak = 0;
+                            console.log("Правильна відповідь! +", buffs.double.active ? "2" : "1", "зірки");
+                        } else {
+                            wrongStreak++;
+                            score = Math.max(0, score - wrongStreak * 3);
+                            console.log("Неправильна відповідь!");
+                        }
+                        updateHUD();
+                    }
+
+                    el.remove();
+                    finished++;
+
+                    if (finished === total) {
+                        q.remove();
+                        nextStep();
+                    }
+                });
+
+                game.appendChild(el);
+                activeAnswers.push(el);
+            });
+        }
+        
+        // Очищаємо відповіді
+        function clearAnswers() {
+            activeAnswers.forEach((a) => {
+                if (a.parentNode) {
+                    // Видаляємо елемент без виклику animationend, щоб уникнути подвійного зарахунку
+                    a.remove();
+                }
+            });
+            activeAnswers = [];
+        }
+        
+        // Переходимо до наступного кроку
+        function nextStep() {
+            if (!running) return;
+            setTimeout(spawnExample, 300);
+        }
+        
+        // Оновлюємо таймер гри
+        function updateTime() {
+            if (!running) return;
+            const elapsed = Date.now() - start,
+                left = Math.max(0, duration - elapsed);
+            const m = Math.floor(left / 60000)
+                .toString()
+                .padStart(2, "0");
+            const s = Math.floor((left % 60000) / 1000)
+                .toString()
+                .padStart(2, "0");
+            timeEl.textContent = `⏱ ${m}:${s}`;
+            if (left <= 0) {
+                endGame();
+                return;
+            }
+            if (running && !paused) timerID = requestAnimationFrame(updateTime);
+        }
+        
+        // Завершуємо гру і нараховуємо нагороду
+        function endGame() {
+            running = false;
+            document.querySelector(".question")?.remove();
+            clearAnswers();
+            
+            // Визначаємо тривалість гри в хвилинах
+            const gameMinutes = Math.ceil(duration / 60000);
+            // Нараховуємо перемоги за час гри
+            const reward = timeRewards[gameMinutes] || 1;
+            wins += reward;
+            
+            // Показуємо повідомлення про нагороду
+            alert(`Час вийшов! Ви отримали ${reward} 🏆 за гру тривалістю ${gameMinutes} хвилин!`);
+            
             updateHUD();
-            alert(`Куплено: ${buff}`);
-          } else alert("Недостаточно монет");
+            controlBtn.innerHTML = "▶️ <span class='text-start'>" + translations[currentLang].start + "</span>";
+            shopBtn.style.display = "block";
+            settingsBtn.style.display = "block";
+            closeAllMenus();
+        }
+        
+        // Починаємо гру
+        function startGame() {
+            // Перевіряємо, що обрані операції
+            if (selectedOperations.length === 0) {
+                alert("Оберіть хоча б один тип операцій!");
+                return;
+            }
+            
+            running = true;
+            paused = false;
+            score = 0;
+            wrongStreak = 0;
+            updateHUD();
+            clearAnswers();
+            start = Date.now();
+            overlay.style.display = "none";
+            closeAllMenus();
+            controlBtn.innerHTML = "⏸ <span class='text-start'>" + translations[currentLang].pause + "</span>";
+            shopBtn.style.display = "none";
+            settingsBtn.style.display = "none";
+            spawnExample();
+            cancelAnimationFrame(timerID);
+            updateTime();
+        }
+        
+        // Ставимо гру на паузу
+        function pauseGame() {
+            paused = true;
+            document.querySelectorAll(".answer").forEach((el) => {
+                el.style.animationPlayState = "paused";
+            });
+            clearAnswers();
+            overlay.textContent = translations[currentLang].pause;
+            overlay.style.display = "flex";
+            controlBtn.innerHTML = "🔁 <span class='text-start'>" + translations[currentLang].resume + "</span>";
+            shopBtn.style.display = "block";
+            settingsBtn.style.display = "block";
+        }
+        
+        // Продовжуємо гру
+        function resumeGame() {
+            paused = false;
+            document.querySelectorAll(".answer").forEach((el) => {
+                el.style.animationPlayState = "running";
+            });
+            overlay.style.display = "none";
+            controlBtn.innerHTML = "⏸ <span class='text-start'>" + translations[currentLang].pause + "</span>";
+            shopBtn.style.display = "none";
+            settingsBtn.style.display = "none";
+            updateTime();
+        }
+        
+        // Оновлюємо інтерфейс бафів
+        function updateBuffsUI() {
+            const buffElements = buffsContainer.querySelectorAll(".buff");
+            buffElements.forEach(buffEl => {
+                const buffName = buffEl.dataset.buff;
+                if (buffs[buffName].uses > 0) {
+                    buffEl.classList.remove("disabled");
+                    buffEl.classList.add("active");
+                } else {
+                    buffEl.classList.add("disabled");
+                    buffEl.classList.remove("active");
+                }
+            });
+        }
+        
+        // Активуємо баф
+        function activateBuff(buffName) {
+            if (!running || paused || buffs[buffName].uses <= 0) return;
+            
+            buffs[buffName].uses--;
+            buffs[buffName].active = true;
+            
+            // Анімація таймера для бафа
+            const buffEl = document.querySelector(`.buff[data-buff="${buffName}"]`);
+            const timerEl = buffEl.querySelector('.buff-timer');
+            
+            // Скидання і запуск анімації таймера
+            timerEl.style.transition = 'none';
+            timerEl.style.transform = 'scaleX(1)';
+            setTimeout(() => {
+                timerEl.style.transition = `transform ${buffs[buffName].duration}ms linear`;
+                timerEl.style.transform = 'scaleX(0)';
+            }, 10);
+            
+            switch(buffName) {
+                case "slow":
+                    // Уповільнення часу - збільшуємо час анімації відповідей
+                    document.querySelectorAll(".answer").forEach(el => {
+                        const currentTime = parseFloat(el.style.animationDuration);
+                        el.style.animationDuration = (currentTime * (6 / 3.5)) + "s";
+                    });
+                    setTimeout(() => {
+                        buffs[buffName].active = false;
+                        if (running) {
+                            // Повертаємо нормальну швидкість для всіх відповідей
+                            document.querySelectorAll(".answer").forEach(el => {
+                                const currentTime = parseFloat(el.style.animationDuration);
+                                el.style.animationDuration = (currentTime / (6 / 3.5)) + "s";
+                            });
+                        }
+                    }, buffs[buffName].duration);
+                    break;
+                    
+                case "double":
+                    // Подвоєння зірок
+                    setTimeout(() => {
+                        buffs[buffName].active = false;
+                    }, buffs[buffName].duration);
+                    break;
+                    
+                case "skip":
+                    // Пропуск питання - одразу переходимо до наступного
+                    clearAnswers();
+                    document.querySelector(".question")?.remove();
+                    score += 2; // Нараховуємо трохи очок за пропуск
+                    updateHUD();
+                    nextStep();
+                    buffs[buffName].active = false;
+                    // Для миттєвого бафа одразу ховаємо таймер
+                    timerEl.style.transition = 'none';
+                    timerEl.style.transform = 'scaleX(0)';
+                    break;
+            }
+            
+            updateBuffsUI();
+            localStorage.setItem("buffs", JSON.stringify(buffs));
+        }
+
+        // Перевіряємо, чи є введений текст емодзі
+        function isEmoji(text) {
+            const emojiRegex = /^(?:[\u2700-\u27bf]|(?:\ud83c[\udde6-\uddff]){2}|[\ud800-\udbff][\udc00-\udfff]|[\u0023-\u0039]\ufe0f?\u20e3|\u3299|\u3297|\u303d|\u3030|\u24c2|\ud83c[\udd70-\udd71]|\ud83c[\udd7e-\udd7f]|\ud83c\udd8e|\ud83c[\udd91-\udd9a]|\ud83c[\udde6-\uddff]|\ud83c[\ude01-\ude02]|\ud83c\ude1a|\ud83c\ude2f|\ud83c[\ude32-\ude3a]|\ud83c[\ude50-\ude51]|\u203c|\u2049|[\u25aa-\u25ab]|\u25b6|\u25c0|[\u25fb-\u25fe]|\u00a9|\u00ae|\u2122|\u2139|\ud83c\udc04|[\u2600-\u26FF]|\u2b05|\u2b06|\u2b07|\u2b1b|\u2b1c|\u2b50|\u2b55|\u231a|\u231b|\u2328|\u23cf|[\u23e9-\u23f3]|[\u23f8-\u23fa]|\ud83c\udccf|\u2934|\u2935|[\u2190-\u21ff])$/;
+            return emojiRegex.test(text);
+        }
+
+        // Закриваємо всі меню
+        function closeAllMenus() {
+            shop.style.display = "none";
+            settings.style.display = "none";
+            timeSelection.style.display = "none";
+        }
+
+        // Ініціалізація при завантаженні
+        function init() {
+            applyLanguage(currentLang);
+            applyTheme(currentTheme);
+            updateHUD();
+            updateBuffsUI();
+            
+            // Оновлюємо обрані операції (тільки множення за замовчуванням)
+            document.querySelectorAll('.operation-option').forEach(option => {
+                if (selectedOperations.includes(option.dataset.operation)) {
+                    option.classList.add('active');
+                } else {
+                    option.classList.remove('active');
+                }
+            });
+        }
+
+        // Обробники подій
+        controlBtn.onclick = () => {
+            if (!running) {
+                closeAllMenus();
+                timeSelection.style.display = "flex";
+            } else if (!paused) {
+                pauseGame();
+            } else {
+                resumeGame();
+            }
         };
-      });
-      updateHUD();
+        
+        startGameBtn.onclick = () => {
+            startGame();
+        };
+        
+        closeTimeSelectionBtn.onclick = () => {
+            closeAllMenus();
+        };
+        
+        // Обробники вибору часу
+        document.querySelectorAll('.time-option[data-time]').forEach(option => {
+            option.addEventListener('click', () => {
+                const minutes = parseInt(option.dataset.time);
+                duration = minutes * 60 * 1000;
+                
+                // Оновлюємо відображення часу
+                const t = translations[currentLang];
+                let timeText = minutes + " ";
+                if (minutes === "1") timeText += t.minute;
+                else if (minutes === "5") timeText += t.minutes5;
+                else timeText += t.minutes;
+                
+                currentTimeDisplay.textContent = t.time + ": " + timeText;
+                timeEl.textContent = `⏱ ${minutes.toString().padStart(2, '0')}:00`;
+                
+                // Оновлюємо виділення обраного часу
+                document.querySelectorAll('.time-option[data-time]').forEach(opt => {
+                    opt.classList.remove('selected');
+                });
+                option.classList.add('selected');
+            });
+        });
+        
+        // Обробники вибору операцій
+        document.querySelectorAll('.operation-option').forEach(option => {
+            option.addEventListener('click', () => {
+                const operation = option.dataset.operation;
+                const activeOperations = document.querySelectorAll('.operation-option.active').length;
+                
+                if (selectedOperations.includes(operation)) {
+                    if (activeOperations > 1) {
+                        selectedOperations = selectedOperations.filter(op => op !== operation);
+                        option.classList.remove('active');
+                    } else {
+                        alert("Повинна бути обрана хоча б одна операція!");
+                    }
+                } else {
+                    if (activeOperations < 4) {
+                        selectedOperations.push(operation);
+                        option.classList.add('active');
+                    } else {
+                        alert("Можна обрати максимум 4 операції!");
+                    }
+                }
+                localStorage.setItem("selectedOperations", JSON.stringify(selectedOperations));
+            });
+        });
+        
+        shopBtn.onclick = () => {
+            if (running) return;
+            closeAllMenus();
+            shop.style.display = "flex";
+        };
+        
+        settingsBtn.onclick = () => {
+            if (running) return;
+            closeAllMenus();
+            settings.style.display = "flex";
+        };
+        
+        closeShopBtn.onclick = () => {
+            closeAllMenus();
+        };
+        
+        closeSettingsBtn.onclick = () => {
+            closeAllMenus();
+        };
+        
+        shop.querySelectorAll(".shop-item[data-buff]").forEach((btn) => {
+            btn.onclick = () => {
+                const buff = btn.dataset.buff;
+                
+                if (buff === "exchange") {
+                    // Обмін перемог на зірки
+                    if (wins >= 1) {
+                        wins -= 1;
+                        stars += 10;
+                        updateHUD();
+                        alert("Обмін успішний! Ви отримали 10 ⭐ за 1 🏆");
+                    } else {
+                        alert(translations[currentLang].notEnoughWins);
+                    }
+                } else {
+                    const prices = { slow: 100, double: 200, skip: 150 };
+                    if (stars >= prices[buff]) {
+                        stars -= prices[buff];
+                        buffs[buff].uses++;
+                        updateHUD();
+                        updateBuffsUI();
+                        localStorage.setItem("buffs", JSON.stringify(buffs));
+                        alert(`Куплено: ${btn.textContent.split("—")[0].trim()}`);
+                    } else {
+                        alert(translations[currentLang].notEnoughStars);
+                    }
+                }
+            };
+        });
+        
+        // Обробка кліків по бафам для їх активації
+        buffsContainer.querySelectorAll(".buff").forEach(buffEl => {
+            buffEl.addEventListener("click", () => {
+                activateBuff(buffEl.dataset.buff);
+            });
+        });
+        
+        // Обробники вибору мови
+        document.querySelectorAll('.language-option').forEach(option => {
+            option.addEventListener('click', () => {
+                applyLanguage(option.dataset.lang);
+            });
+        });
+        
+        // Обробники вибору теми
+        document.querySelectorAll('.theme-option').forEach(option => {
+            option.addEventListener('click', () => {
+                applyTheme(option.dataset.theme);
+            });
+        });
+        
+        // Обробники кастомізації
+        applyPlayerIconBtn.addEventListener('click', () => {
+            const icon = playerIconInput.value.trim();
+            if (icon && isEmoji(icon)) {
+                player.textContent = icon;
+                localStorage.setItem("playerIcon", icon);
+                playerIconInput.classList.remove('invalid-emoji');
+            } else {
+                playerIconInput.classList.add('invalid-emoji');
+                setTimeout(() => playerIconInput.classList.remove('invalid-emoji'), 500);
+                alert("Будь ласка, введіть дійсний емодзі!");
+            }
+        });
+        
+        resetPlayerIconBtn.addEventListener('click', () => {
+            player.textContent = '🏃‍♂️';
+            playerIconInput.value = '';
+            localStorage.removeItem("playerIcon");
+        });
+        
+        applyBackgroundGradientBtn.addEventListener('click', () => {
+            const topColor = topColorInput.value;
+            const bottomColor = bottomColorInput.value;
+            if (topColor && bottomColor) {
+                document.body.style.background = `linear-gradient(to bottom, ${topColor}, ${bottomColor})`;
+                localStorage.setItem("topColor", topColor);
+                localStorage.setItem("bottomColor", bottomColor);
+            }
+        });
+        
+        resetBackgroundGradientBtn.addEventListener('click', () => {
+            document.body.style.background = '';
+            topColorInput.value = '#1a2980';
+            bottomColorInput.value = '#26d0ce';
+            localStorage.removeItem("topColor");
+            localStorage.removeItem("bottomColor");
+            applyTheme(currentTheme); // Повертаємо тему
+        });
+        
+        // Запускаємо ініціалізацію
+        init();
     </script>
-  </body>
+</body>
 </html>
